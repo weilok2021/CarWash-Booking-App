@@ -1,0 +1,33 @@
+# ===== Environment & Secrets =====
+.env
+.env.local
+.env.production
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+*.egg
+
+# ===== Node / Frontend =====
+node_modules/
+dist/
+.vite/
+
+# ===== IDE =====
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== Docker =====
+postgres_data/
+
+# ===== Misc =====
+*.log

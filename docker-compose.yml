@@ -1,0 +1,60 @@
+services:
+  # ============================================
+  # PostgreSQL Database
+  # ============================================
+  # This is a pre-built image from Docker Hub — we don't need a Dockerfile.
+  # PostgreSQL runs inside this container and stores all our data.
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-carwash}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-carwash_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-carwash_db}
+    ports:
+      - "5432:5432"    # host_port:container_port — lets us connect from our machine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data   # named volume = data persists across restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carwash -d carwash_db"]
+      interval: 5s     # check every 5 seconds
+      timeout: 5s      # give up if no response in 5 seconds
+      retries: 5       # mark as unhealthy after 5 failures
+
+  # ============================================
+  # FastAPI Backend
+  # ============================================
+  # Built from our backend/Dockerfile
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"    # API accessible at http://localhost:8000
+    volumes:
+      - ./backend:/app   # bind mount — local code changes appear inside the container instantly
+    env_file:
+      - .env             # load all variables from .env into the container
+    depends_on:
+      db:
+        condition: service_healthy   # wait for DB health check to pass before starting
+    environment:
+      # Override DATABASE_URL to point to the 'db' service by hostname
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-carwash}:${POSTGRES_PASSWORD:-carwash_dev_password}@db:5432/${POSTGRES_DB:-carwash_db}
+
+  # ============================================
+  # React Frontend
+  # ============================================
+  # Built from our frontend/Dockerfile
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"    # Vite dev server at http://localhost:5173
+    volumes:
+      - ./frontend:/app          # bind mount for live code changes
+      - /app/node_modules        # anonymous volume — prevents host node_modules from overwriting container's
+
+# Named volumes (persist across container restarts)
+volumes:
+  postgres_data:
